@@ -1,0 +1,326 @@
+<!DOCTYPE html>
+<html lang="nb"><head><meta charset="utf-8">
+<meta name="robots" content="noindex, nofollow">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Prosjektlab</title>
+<meta name="claude:search" content="Prosjektlab gir et tidlig prisestimat for næringsbygg. Du svarer på spørsmål om bygget, tomten og hvor ferdig planene er, og får et prisspenn, en modenhetsscore, de største risikoene og endringer som ofte kommer i lignende prosjekter. Mørkt, rolig grensesnitt i tre steg.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap">
+<style>
+/* Design plan: dark navy, one cyan-violet accent, three calm steps. Layout: centred column, sticky step bar, result as a single scroll of cards. */
+:root{--bg:#050b17;--panel:rgba(255,255,255,.05);--panel2:rgba(255,255,255,.08);--border:rgba(255,255,255,.12);--fg:#e9eef9;--muted:#9aa7bf;--dim:#66738d;--cyan:#5eead4;--violet:#a78bfa;--good:#34d399;--mod:#fbbf24;--crit:#fb7185;color-scheme:dark}
+*{box-sizing:border-box}
+html,body{background:var(--bg)}
+body{margin:0;color:var(--fg);font-family:"Inter",system-ui,sans-serif;line-height:1.55;overflow-x:hidden}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+h1,h2,h3{font-family:"Space Grotesk","Inter",sans-serif;text-wrap:balance;margin:0}
+.mono{font-family:"JetBrains Mono",ui-monospace,monospace}
+.tnum{font-variant-numeric:tabular-nums}
+button,input,select{font:inherit;color:inherit}
+:focus-visible{outline:2px solid var(--cyan);outline-offset:2px}
+body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);z-index:30;background:var(--bg)}
+.glow{position:fixed;border-radius:50%;filter:blur(120px);pointer-events:none;z-index:0}
+#gA{width:520px;height:520px;background:var(--cyan);top:-200px;left:-180px;opacity:.14}
+#gB{width:560px;height:560px;background:var(--violet);bottom:-220px;right:-220px;opacity:.12}
+.wrap{position:relative;z-index:2;max-width:820px;margin:0 auto;padding-left:max(18px,env(safe-area-inset-left,0px));padding-right:max(18px,env(safe-area-inset-right,0px))}
+header.top{padding-block:calc(env(safe-area-inset-top,0px) + 22px) 6px;display:flex;align-items:center;gap:10px}
+.logo{font-family:"Space Grotesk";font-weight:700;font-size:1.15rem;display:flex;align-items:center;gap:9px}
+.logo i{width:10px;height:10px;border-radius:50%;background:var(--cyan);box-shadow:0 0 12px var(--cyan)}
+.intro{padding-block:22px 6px}
+.intro h1{font-size:clamp(1.9rem,5vw,2.9rem);line-height:1.08}
+.intro h1 em{font-style:normal;background:linear-gradient(90deg,var(--cyan),var(--violet));-webkit-background-clip:text;background-clip:text;color:transparent}
+.intro p{color:var(--muted);max-width:56ch;margin:12px 0 0}
+nav.steps{position:sticky;top:env(safe-area-inset-top,0px);z-index:20;display:flex;gap:6px;margin-top:20px;padding:10px 0;background:rgba(5,11,23,.85);backdrop-filter:blur(10px);border-bottom:1px solid var(--border)}
+nav.steps a{flex:1;text-decoration:none;font-size:.78rem;color:var(--dim);display:flex;align-items:center;gap:8px;padding:6px 10px;border-radius:10px;border:1px solid transparent}
+nav.steps a b{font-family:"JetBrains Mono";font-weight:500;width:20px;height:20px;border-radius:50%;border:1px solid var(--border);display:inline-grid;place-items:center;font-size:.68rem;flex-shrink:0}
+nav.steps a.on{color:var(--fg);border-color:var(--border);background:var(--panel)}
+nav.steps a.on b{border-color:var(--cyan);color:var(--cyan)}
+nav.steps a.done b{background:var(--cyan);color:#04121a;border-color:var(--cyan)}
+section.step{display:none;padding-block:22px 10px}
+section.step.on{display:block}
+section.step h2{font-size:1.4rem}
+section.step .sub{color:var(--muted);margin:6px 0 18px;max-width:58ch}
+.card{background:var(--panel);border:1px solid var(--border);border-radius:16px;padding:18px;min-width:0}
+.row2{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+@media (max-width:520px){.row2{grid-template-columns:1fr}}
+.field{margin-bottom:16px}
+.field>label,.lbl{display:block;font-family:"JetBrains Mono";font-size:.68rem;letter-spacing:.05em;color:var(--muted);margin-bottom:6px;text-transform:uppercase}
+.field input[type=number],.field select{width:100%;background:var(--panel2);border:1px solid var(--border);border-radius:11px;padding:11px 12px;font-size:1rem}
+.hint{font-size:.76rem;color:var(--dim);margin-top:6px}
+.chks{display:grid;gap:8px}
+.chk{display:flex;gap:11px;align-items:flex-start;padding:10px 12px;border:1px solid var(--border);border-radius:11px;background:var(--panel);cursor:pointer;font-size:.9rem}
+.chk input{margin-top:4px;accent-color:var(--cyan)}
+.chk small{display:block;color:var(--dim);font-size:.74rem}
+.q{padding:16px 0;border-bottom:1px solid var(--border)}
+.q:last-child{border-bottom:none}
+.q h3{font-size:1rem;font-family:"Inter";font-weight:600}
+.q p{font-size:.8rem;color:var(--dim);margin:3px 0 10px}
+.opts{display:flex;gap:6px;flex-wrap:wrap}
+.opts label{flex:1 1 90px}
+.opts input{position:absolute;opacity:0;pointer-events:none}
+.opts span{display:block;text-align:center;border:1px solid var(--border);background:var(--panel);border-radius:10px;padding:9px 10px;font-size:.84rem;cursor:pointer}
+.opts input:checked+span{border-color:var(--cyan);background:rgba(94,234,212,.13);color:var(--cyan)}
+.opts input:focus-visible+span{outline:2px solid var(--cyan);outline-offset:2px}
+.nav{display:flex;justify-content:space-between;gap:10px;margin-top:20px;flex-wrap:wrap}
+.btn{display:inline-flex;align-items:center;gap:8px;border-radius:999px;padding:12px 22px;font-weight:600;font-size:.92rem;border:1px solid var(--border);background:var(--panel);cursor:pointer;text-decoration:none}
+.btn.primary{background:linear-gradient(90deg,var(--cyan),var(--violet));color:#05121a;border-color:transparent}
+/* result */
+.hero-r{text-align:left}
+.hero-r .num{font-family:"JetBrains Mono";font-size:clamp(1.9rem,6vw,3rem);line-height:1.08;background:linear-gradient(90deg,var(--cyan),var(--violet));-webkit-background-clip:text;background-clip:text;color:transparent}
+.hero-r .cap{color:var(--muted);font-size:.86rem;margin-top:4px}
+.rangebar{position:relative;height:34px;margin-top:20px}
+.rangebar .track{position:absolute;left:0;right:0;top:15px;height:4px;border-radius:4px;background:var(--border)}
+.rangebar .seg{position:absolute;top:11px;height:12px;border-radius:12px}
+.rangebar .base{background:linear-gradient(90deg,var(--cyan),var(--violet))}
+.rangebar .res{background:repeating-linear-gradient(135deg,rgba(251,191,36,.55) 0 5px,rgba(251,191,36,.2) 5px 10px)}
+.rangebar .mid{position:absolute;top:6px;width:3px;height:22px;background:#fff;border-radius:2px}
+.legend{display:flex;gap:16px;flex-wrap:wrap;font-size:.76rem;color:var(--muted);margin-top:6px}
+.legend i{display:inline-block;width:12px;height:8px;border-radius:4px;margin-right:6px}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:10px;margin-top:16px}
+.kpi{background:var(--panel2);border:1px solid var(--border);border-radius:13px;padding:13px 15px}
+.kpi .k{font-size:.72rem;color:var(--muted)}
+.kpi .v{font-family:"JetBrains Mono";font-size:1.12rem;margin-top:4px}
+.trust{display:flex;gap:12px;margin-top:16px;padding:12px 14px;border:1px solid rgba(94,234,212,.3);background:rgba(94,234,212,.06);border-radius:12px;font-size:.84rem;color:var(--muted)}
+.trust b{color:var(--cyan);font-family:"JetBrains Mono";font-size:.64rem;letter-spacing:.07em;text-transform:uppercase;white-space:nowrap;padding-top:3px}
+.grid2{display:grid;grid-template-columns:minmax(0,200px) minmax(0,1fr);gap:18px;align-items:center}
+@media (max-width:560px){.grid2{grid-template-columns:1fr}}
+.ring{width:170px;height:170px;margin:0 auto}
+.ring text{font-family:"JetBrains Mono";fill:var(--fg)}
+.risk{display:grid;grid-template-columns:auto 1fr;gap:4px 12px;padding:12px 0;border-bottom:1px solid var(--border)}
+.risk:last-child{border-bottom:none}
+.risk .n{grid-row:span 2;width:26px;height:26px;border-radius:50%;display:grid;place-items:center;font-family:"JetBrains Mono";font-size:.72rem;border:1px solid var(--crit);color:var(--crit)}
+.risk.mid .n{border-color:var(--mod);color:var(--mod)}
+.risk .t{font-weight:600;font-size:.92rem}
+.risk .d{font-size:.8rem;color:var(--muted)}
+.risk .c{font-size:.74rem;color:var(--dim)}
+.sec{margin-top:18px}
+.sec h3{font-size:1.05rem;margin-bottom:10px}
+.chg{padding:12px 0;border-bottom:1px solid var(--border)}
+.chg:last-child{border-bottom:none}
+.chg .t{font-weight:600;font-size:.92rem}
+.chg .d{font-size:.8rem;color:var(--muted);margin-top:2px}
+.chg .w{font-size:.74rem;color:var(--mod);margin-top:3px}
+.cta{margin-top:18px;border-color:rgba(167,139,250,.4);background:linear-gradient(135deg,rgba(94,234,212,.08),rgba(167,139,250,.1))}
+.cta p{margin:6px 0 14px;color:var(--muted);font-size:.9rem}
+.small{font-size:.74rem;color:var(--dim)}
+footer{padding-block:28px calc(env(safe-area-inset-bottom,0px) + 30px);color:var(--dim);font-size:.74rem;max-width:68ch}
+.err{color:var(--crit);font-size:.86rem}
+</style></head>
+<body>
+<div class="glow" id="gA"></div><div class="glow" id="gB"></div>
+<div class="wrap">
+  <header class="top"><div class="logo"><i></i>Prosjektlab</div></header>
+  <div class="intro">
+    <h1>Hva koster bygget?<br><em>Og hva bør du avklare først?</em></h1>
+    <p>Svar på noen få spørsmål om bygget og tomten. Du får et prisspenn, en modenhetsscore og de endringene som oftest kommer i lignende prosjekter. Det tar ca. tre minutter.</p>
+  </div>
+  <nav class="steps" aria-label="Steg">
+    <a href="#steg1" id="n1"><b>1</b>Bygget</a><a href="#steg2" id="n2"><b>2</b>Tomt og planer</a><a href="#resultat" id="n3"><b>3</b>Resultat</a>
+  </nav>
+
+  <section class="step" id="steg1">
+    <h2>Fortell om bygget</h2>
+    <p class="sub">Omtrentlige tall holder. Du kan endre alt senere.</p>
+    <div class="card">
+      <div class="row2">
+        <div class="field"><label for="fp">Fotavtrykk (m²)</label><input id="fp" type="number" inputmode="numeric" min="200" max="20000" step="10" value="1500"></div>
+        <div class="field"><label for="ko">Kontor totalt (m²)</label><input id="ko" type="number" inputmode="numeric" min="0" max="8000" step="10" value="400"></div>
+      </div>
+      <div class="field"><label for="bruk">Hva skal bygget brukes til?</label>
+        <select id="bruk"><option value="0">Lager / verksted</option><option value="1">Produksjon</option><option value="2">Showroom / lager / kontor</option><option value="3">Spesialbygg (spesialutstyr, simulator, lab)</option></select></div>
+      <div class="field"><span class="lbl">Noe av dette aktuelt?</span>
+        <div class="chks">
+          <label class="chk"><input type="checkbox" id="f_kran"><span>Traverskran<small>Kran over ca. 10 tonn eller egen kranbane</small></span></label>
+          <label class="chk"><input type="checkbox" id="f_grunn"><span>Krevende grunn<small>Peling, lettfylling eller strenge setningskrav</small></span></label>
+          <label class="chk"><input type="checkbox" id="f_lift"><span>Løfteplattform<small>Intern vertikaltransport</small></span></label>
+          <label class="chk"><input type="checkbox" id="f_vann"><span>Vannbåren varme</span></label>
+          <label class="chk"><input type="checkbox" id="f_kundegrunn"><span>Grunnarbeid leveres av dere<small>Grunnarbeid ligger utenfor entreprisen</small></span></label>
+        </div>
+      </div>
+    </div>
+    <div class="nav"><span></span><a class="btn primary" href="#steg2">Neste: tomt og planer →</a></div>
+  </section>
+
+  <section class="step" id="steg2">
+    <h2>Hvor langt har dere kommet?</h2>
+    <p class="sub">Svar ærlig. «Vet ikke» er et fullt gyldig svar og flagges som noe å avklare.</p>
+    <div class="card" id="qs"></div>
+    <div class="nav"><a class="btn" href="#steg1">← Tilbake</a><a class="btn primary" href="#resultat">Se resultatet →</a></div>
+  </section>
+
+  <section class="step" id="resultat" aria-live="polite">
+    <h2>Resultatet ditt</h2>
+    <p class="sub" id="rsub"></p>
+    <div id="rbody"></div>
+    <div class="nav"><a class="btn" href="#steg2">← Endre svar</a><span></span></div>
+  </section>
+
+  <footer>
+    Estimatet er et sammenligningsgrunnlag og ikke et tilbud. Det gjelder bygget alene på kontraktsnivå, antatt eks. mva., uten tomtekostnad, prosjektkostnader og utenomkostnader. Tallene er hentet fra tidligere prosjekter og er ikke justert for prisstigning. Modenhetsvurderingen er en veiledning, ikke en faglig kontroll av prosjektet.
+  </footer>
+</div>
+
+<script>
+(function(){
+  var CONTACT_EMAIL = ""; // legg inn din e-postadresse her for å vise kontaktboksen
+  var BRUK = ["Lager / verksted","Produksjon","Showroom / lager / kontor","Spesialbygg"];
+  var FEATS = ["kran","grunn","lift","vann","kundegrunn"];
+  var Q = [
+    {id:"reg", t:"Er reguleringsformålet for tomten kontrollert mot bruken?", d:"Reguleringsplan og bestemmelser for tomten", risk:"Reguleringsformål og bestemmelser", r:"Må være gjennomgått før prosjektering starter.", c:"Feil prosjektering og behov for dispensasjon."},
+    {id:"rek", t:"Er byggegrenser og rekkefølgekrav gjennomgått?", d:"Krav om for eksempel vei, overvann eller støytiltak før bruk", risk:"Rekkefølgekrav og byggegrenser", r:"Må bygges inn i fremdriftsplanen tidlig.", c:"Manglende ferdigattest og forsinket innflytting."},
+    {id:"gru", t:"Er grunnforholdene undersøkt?", d:"Geoteknisk vurdering eller grunnundersøkelse", risk:"Grunnforhold", r:"Må være klarlagt før bæresystem og fundamentering prosjekteres.", c:"Fremdriftsproblemer, uklare grensesnitt og omprosjektering."},
+    {id:"bru", t:"Er bruk og leietakere avklart?", d:"Hvem skal være i bygget, og hva trenger de", risk:"Bruk og leietakerkrav", r:"Må bekreftes før berørte bestillinger og før konstruksjoner lukkes.", c:"Endringer og tilpasninger underveis."},
+    {id:"pro", t:"Er romprogram og tekniske krav fastlagt?", d:"For eksempel luftmengder, antall porter, kontorareal, utstyr", risk:"Romprogram og tekniske krav", r:"Luftmengder og portantall bør låses før VVS og fasade prosjekteres.", c:"Omprosjektering og merkostnader."},
+    {id:"lev", t:"Er det avtalt hva som leveres av andre?", d:"For eksempel grunnarbeid, kote, toleranser og tilkomst", risk:"Grensesnitt mot andre leveranser", r:"Avtal kote, toleranser, dokumentasjon og riggtilkomst før oppstart.", c:"Forskjøvet oppstart og omarbeid."},
+    {id:"bud", t:"Er budsjett og finansiering avklart?", d:"Realistisk ramme og finansiering på plass", risk:"Budsjett og finansiering", r:"Budsjettet må bygge på faktisk omfang, ikke ønsket sluttsum.", c:"Budsjettsprekk, sene kutt og stans i fremdriften."}
+  ];
+  var qs = document.getElementById('qs');
+  Q.forEach(function(q){
+    var d = document.createElement('div'); d.className = 'q';
+    var h = document.createElement('h3'); h.textContent = q.t;
+    var p = document.createElement('p'); p.textContent = q.d;
+    var o = document.createElement('div'); o.className = 'opts'; o.setAttribute('role','radiogroup'); o.setAttribute('aria-label', q.t);
+    [["2","Ja"],["1","Delvis"],["0","Nei"],["0","Vet ikke"]].forEach(function(x,i){
+      var id = 'q_'+q.id+'_'+i;
+      var l = document.createElement('label');
+      var inp = document.createElement('input'); inp.type = 'radio'; inp.name = 'q_'+q.id; inp.id = id; inp.value = x[0]; inp.setAttribute('data-l', x[1]);
+      if(i===2){ inp.checked = false; }
+      var sp = document.createElement('span'); sp.textContent = x[1];
+      l.appendChild(inp); l.appendChild(sp); o.appendChild(l);
+    });
+    d.appendChild(h); d.appendChild(p); d.appendChild(o); qs.appendChild(d);
+  });
+
+  var grid = null, gridErr = false;
+  fetch('grid.json').then(function(r){ if(!r.ok) throw 0; return r.json(); }).then(function(g){ grid = g; if(cur()==='resultat') render(); }).catch(function(){ gridErr = true; if(cur()==='resultat') render(); });
+
+  function nok(v){ return Math.round(v).toLocaleString('nb-NO'); }
+  function mill(v){ return (v/1e6).toLocaleString('nb-NO',{minimumFractionDigits:1,maximumFractionDigits:1})+' mill. kr'; }
+  function seg(arr, v){ var i = 0; while(i < arr.length-2 && v > arr[i+1]) i++; return i; }
+  function lookup(fp, ko, bi, mask){
+    var tab = grid.d[bi+'|'+mask], F = grid.fp, K = grid.ko;
+    var share = Math.max(0, Math.min(1, ko/fp));
+    var lf = Math.log(Math.max(F[0], Math.min(F[F.length-1], fp)));
+    var i = 0; while(i < F.length-2 && lf > Math.log(F[i+1])) i++;
+    var tf = (lf-Math.log(F[i]))/(Math.log(F[i+1])-Math.log(F[i]));
+    var j = seg(K, share), tk = (share-K[j])/(K[j+1]-K[j]);
+    var out = [0,0,0,0,0];
+    for(var a=0;a<2;a++) for(var b=0;b<2;b++){
+      var w = (a?tf:1-tf)*(b?tk:1-tk), cell = tab[i+a][j+b];
+      for(var n=0;n<5;n++) out[n] += w*cell[n];
+    }
+    return {lo:out[0]*grid.unit, mean:out[1]*grid.unit, hi:out[2]*grid.unit, conf:out[3], close:out[4]/10, outside:(fp<F[0]||fp>F[F.length-1])};
+  }
+
+  function read(){
+    var fp = Math.max(200, +document.getElementById('fp').value||0), ko = Math.max(0, +document.getElementById('ko').value||0);
+    var mask = 0; FEATS.forEach(function(f,i){ if(document.getElementById('f_'+f).checked) mask |= 1<<i; });
+    var ans = {}; var answered = 0;
+    Q.forEach(function(q){ var c = document.querySelector('input[name="q_'+q.id+'"]:checked'); if(c){ ans[q.id] = {v:+c.value, l:c.getAttribute('data-l')}; answered++; } else ans[q.id] = {v:0, l:"Ikke besvart"}; });
+    return {fp:fp, ko:ko, bi:+document.getElementById('bruk').value, mask:mask, ans:ans, answered:answered};
+  }
+
+  function el(tag, cls, txt){ var e = document.createElement(tag); if(cls) e.className = cls; if(txt != null) e.textContent = txt; return e; }
+
+  function render(){
+    var body = document.getElementById('rbody'); body.textContent = '';
+    var s = read();
+    if(gridErr){ body.appendChild(el('p','err','Estimatet kunne ikke lastes. Last siden på nytt.')); return; }
+    if(!grid){ body.appendChild(el('p','small','Beregner …')); return; }
+    var e = lookup(s.fp, s.ko, s.bi, s.mask);
+    var sum = 0; Q.forEach(function(q){ sum += s.ans[q.id].v; });
+    var pct = Math.round(sum/(Q.length*2)*100);
+    var lvl = pct >= 75 ? 'lock' : pct >= 40 ? 'part' : 'open';
+    var RES = {lock:[.03,.06], part:[.10,.25], open:[.35,.45]}[lvl];
+    var LVLT = {lock:'Programmet er i hovedsak låst', part:'Programmet er delvis avklart', open:'Programmet er i stor grad uavklart'}[lvl];
+    document.getElementById('rsub').textContent = nok(s.fp)+' m² fotavtrykk, '+BRUK[s.bi].toLowerCase()+'. '+LVLT+'.';
+
+    // Estimat
+    var c1 = el('div','card hero-r');
+    c1.appendChild(el('div','lbl mono','Estimert byggekostnad'));
+    c1.appendChild(el('div','num tnum', mill(e.lo*s.fp)+' – '+mill(e.hi*s.fp)));
+    c1.appendChild(el('div','cap','Midtpunkt '+mill(e.mean*s.fp)+' · kontraktsnivå, antatt eks. mva.'));
+    var maxv = e.hi*s.fp*(1+RES[1])*1.04, X = function(v){ return (v/maxv*100)+'%'; };
+    var rb = el('div','rangebar'); rb.setAttribute('role','img'); rb.setAttribute('aria-label','Prisspenn og endringsreserve');
+    rb.appendChild(el('div','track'));
+    var b1 = el('div','seg base'); b1.style.left = X(e.lo*s.fp); b1.style.width = (parseFloat(X(e.hi*s.fp))-parseFloat(X(e.lo*s.fp)))+'%'; rb.appendChild(b1);
+    var b2 = el('div','seg res'); b2.style.left = X(e.hi*s.fp); b2.style.width = (parseFloat(X(e.hi*s.fp*(1+RES[1])))-parseFloat(X(e.hi*s.fp)))+'%'; rb.appendChild(b2);
+    var m = el('div','mid'); m.style.left = X(e.mean*s.fp); rb.appendChild(m);
+    c1.appendChild(rb);
+    var lg = el('div','legend'); var l1 = el('span'); var i1 = el('i'); i1.style.background = 'linear-gradient(90deg,var(--cyan),var(--violet))'; l1.appendChild(i1); l1.appendChild(document.createTextNode('Prisspenn')); var l2 = el('span'); var i2 = el('i'); i2.style.background = 'rgba(251,191,36,.55)'; l2.appendChild(i2); l2.appendChild(document.createTextNode('Anbefalt endringsreserve'));
+    lg.appendChild(l1); lg.appendChild(l2); c1.appendChild(lg);
+    var kp = el('div','kpis');
+    function kpi(k,v){ var d = el('div','kpi'); d.appendChild(el('div','k',k)); d.appendChild(el('div','v tnum',v)); kp.appendChild(d); }
+    kpi('Per m² fotavtrykk', nok(e.lo)+' – '+nok(e.hi)+' kr');
+    kpi('Endringsreserve', Math.round(RES[0]*100)+' – '+Math.round(RES[1]*100)+' % ('+mill(e.mean*s.fp*RES[0])+' – '+mill(e.mean*s.fp*RES[1])+')');
+    kpi('Sikkerhet i estimatet', e.conf<30 ? 'Lav' : e.conf<55 ? 'Middels' : 'Høyere');
+    c1.appendChild(kp);
+    var tr = el('div','trust'); tr.appendChild(el('b',null,'Erfaringsbasert')); tr.appendChild(el('span',null,'Tallene er hentet fra erfaringsprosjekter med tilsvarende størrelse og bruk. Prosjektene er anonymisert og vises ikke.'));
+    c1.appendChild(tr);
+    if(e.close > 1 || e.outside){ c1.appendChild(el('p','small','Bygget skiller seg fra de fleste vi har erfaring fra, så usikkerheten er større enn vanlig. Se estimatet som en grov pekepinn.')); }
+    body.appendChild(c1);
+
+    // Modenhet + risiko
+    var c2 = el('div','card sec'); var g = el('div','grid2');
+    var ringBox = el('div'); var C = 2*Math.PI*66, col = pct>=75?'var(--good)':pct>=40?'var(--mod)':'var(--crit)';
+    ringBox.innerHTML = '<svg class="ring" viewBox="0 0 170 170" role="img" aria-label="Modenhet '+pct+' prosent"><circle cx="85" cy="85" r="66" fill="none" stroke="rgba(255,255,255,.1)" stroke-width="12"/><circle cx="85" cy="85" r="66" fill="none" stroke="'+col+'" stroke-width="12" stroke-linecap="round" stroke-dasharray="'+(C*pct/100)+' '+C+'" transform="rotate(-90 85 85)"/><text x="85" y="88" text-anchor="middle" font-size="34">'+pct+'%</text><text x="85" y="110" text-anchor="middle" font-size="11" style="fill:var(--muted)">modenhet</text></svg>';
+    g.appendChild(ringBox);
+    var rr = el('div'); rr.appendChild(el('h3',null,'Dette bør avklares først'));
+    var rank = Q.filter(function(q){ return s.ans[q.id].v < 2; }).sort(function(a,b){ return s.ans[a.id].v - s.ans[b.id].v; }).slice(0,3);
+    if(!rank.length){ rr.appendChild(el('p','small','Alt er avklart etter dine svar. Det er et godt utgangspunkt.')); }
+    rank.forEach(function(q,i){
+      var d = el('div','risk'+(s.ans[q.id].v===1?' mid':'')); d.appendChild(el('div','n',String(i+1)));
+      d.appendChild(el('div','t',q.risk+' ('+s.ans[q.id].l.toLowerCase()+')'));
+      var dd = el('div','d',q.r); d.appendChild(dd);
+      var cc = el('div','c','Typisk konsekvens hvis det blir stående: '+q.c.charAt(0).toLowerCase()+q.c.slice(1)); cc.style.gridColumn = '2'; d.appendChild(cc);
+      rr.appendChild(d);
+    });
+    g.appendChild(rr); c2.appendChild(g); body.appendChild(c2);
+
+    // Endringer
+    var CH = [
+      {t:"Ventilasjonsmengden øker", d:"Produksjonsbruk og nye krav gir ofte større luftmengder.", w:"Lås luftmengder før VVS-prosjekteringen.", on:s.bi===1 || s.ans.pro.v<2},
+      {t:"Flere porter eller åpninger", d:"Påvirker veggfelt, stål, tilkomst og gulv.", w:"Lås portplanen før fasade og stål bestilles.", on:s.ans.pro.v<2 || (s.bi===0 && s.ans.bru.v<2)},
+      {t:"Kontorarealet utvides", d:"Ekstra plan eller bjelkelag gir konstruksjon, rømning og tekniske føringer.", w:"Avklar kontorbehovet før bæresystemet låses.", on:s.ans.pro.v<2},
+      {t:"Krevende grunn viser seg", d:"Peling, lettfylling eller konstruktivt gulv dukker opp når grunnundersøkelsen er sen.", w:"Få en geoteknisk vurdering før fundamentering prosjekteres.", on:s.ans.gru.v<2 && !(s.mask&2)},
+      {t:"Leietakertilpasninger", d:"Kjøkken med vann og avløp, avtrekk og tilluft, spesialgulv og rømning i seksjoner som var tenkt som lager.", w:"Bekreft bruk og omfang før berørte bestillinger.", on:s.ans.bru.v<2},
+      {t:"Utstyrskrav påvirker råbygget", d:"Inntransport, fri høyde, last, vibrasjon, strøm og kjøling.", w:"Få leverandørunderlag før fundament, stål og porter låses.", on:s.bi===3},
+      {t:"Grunnarbeid forsinkes eller har feil kote", d:"Gir utsatt oppstart eller omarbeid.", w:"Avtal mottakskriterier før grunnarbeidet starter.", on:!!(s.mask&16) || s.ans.lev.v<2},
+      {t:"Plassering eller planforhold avviker", d:"Kontroller plassering mot situasjonsplan, plankart og rekkefølgekrav.", w:"Kontroller før oppstart og før grunnarbeidet låses.", on:s.ans.reg.v<2 || s.ans.rek.v<2}
+    ].filter(function(x){ return x.on; });
+    var c3 = el('div','card sec'); c3.appendChild(el('h3',null,'Endringer som ofte kommer i lignende prosjekter'));
+    if(!CH.length) c3.appendChild(el('p','small','Svarene dine peker ikke mot kjente endringer. Hold likevel av en liten reserve.'));
+    CH.slice(0,6).forEach(function(x){ var d = el('div','chg'); d.appendChild(el('div','t',x.t)); d.appendChild(el('div','d',x.d)); d.appendChild(el('div','w','Beslutningspunkt: '+x.w)); c3.appendChild(d); });
+    body.appendChild(c3);
+
+    // CTA
+    var summary = 'Prosjektlab, tidlig estimat\n'+nok(s.fp)+' m² fotavtrykk, kontor '+nok(s.ko)+' m², '+BRUK[s.bi]+'\nEstimat (kontraktsnivå, antatt eks. mva.): '+mill(e.lo*s.fp)+' – '+mill(e.hi*s.fp)+'\nEndringsreserve: '+Math.round(RES[0]*100)+' – '+Math.round(RES[1]*100)+' %\nModenhet: '+pct+' %\nGrunnlag: erfaringsprosjekter med tilsvarende størrelse og bruk.';
+    var c4 = el('div','card cta'); c4.appendChild(el('h3',null,'Gå videre'));
+    c4.appendChild(el('p',null, CONTACT_EMAIL ? 'Vil du ha en grundigere vurdering av prosjektet ditt? Send oss sammendraget, så tar vi kontakt.' : 'Kopier sammendraget og ta det med i samtalen om prosjektet.'));
+    var row = el('div'); row.style.cssText = 'display:flex;gap:10px;flex-wrap:wrap;align-items:center';
+    var cb = el('button','btn primary','Kopier sammendrag'); cb.type = 'button'; var msg = el('span','small','');
+    cb.addEventListener('click', function(){ try{ navigator.clipboard.writeText(summary).then(function(){ msg.textContent = 'Kopiert.'; }, function(){ msg.textContent = 'Kunne ikke kopiere her. Marker teksten under.'; }); }catch(x){ msg.textContent = 'Kunne ikke kopiere her. Marker teksten under.'; } });
+    row.appendChild(cb);
+    if(CONTACT_EMAIL){ var a = el('a','btn','Kontakt oss'); a.href = 'mailto:'+CONTACT_EMAIL+'?subject='+encodeURIComponent('Prosjektlab: tidlig estimat')+'&body='+encodeURIComponent(summary); row.appendChild(a); }
+    row.appendChild(msg); c4.appendChild(row);
+    if(CONTACT_EMAIL){ var ad = el('p','small','Eller skriv til '+CONTACT_EMAIL); ad.style.marginTop = '10px'; c4.appendChild(ad); }
+    var pre = el('pre','small',summary); pre.style.cssText = 'white-space:pre-wrap;margin:12px 0 0;font-family:"JetBrains Mono",monospace;user-select:all'; c4.appendChild(pre);
+    body.appendChild(c4);
+  }
+
+  function cur(){ var h = (location.hash||'').replace('#',''); return (h==='steg2'||h==='resultat') ? h : 'steg1'; }
+  function show(){
+    var c = cur();
+    ['steg1','steg2','resultat'].forEach(function(id,i){
+      document.getElementById(id).classList.toggle('on', id===c);
+      var n = document.getElementById('n'+(i+1)); n.classList.toggle('on', id===c);
+      n.classList.toggle('done', ['steg1','steg2','resultat'].indexOf(c) > i);
+      if(id===c) n.setAttribute('aria-current','step'); else n.removeAttribute('aria-current');
+    });
+    if(c==='resultat') render();
+    window.scrollTo(0,0);
+  }
+  addEventListener('hashchange', show); show();
+})();
+</script>
+<script type="module">const h=self.claude?.hot,$=i=>document.getElementById(i),v=e=>/checkbox|radio/.test(e.type)?e.checked:e.value,was={},t={},L=new Promise(r=>addEventListener('DOMContentLoaded',r)).then(()=>document.querySelectorAll('input,textarea,select').forEach(e=>{if(/^[cr]|-o/.test(e.type)||!/[^a-z](file|select-m.*|pass(wd|words?|code|phrase|port)?|pwd|[a-z]*(secret|token)|(api|private)[\W_]*keys?|cc(n.*)?|(credit|debit)?card(n.*)?|cv[vc]|security[\W_]*(code|num.*)|ssn|iban|pin(code)?|t?otp|(account|routing)[\W_]*n(um(ber)?|o)|one-time)[^a-z]/i.test(['',e.type,e.id,e.name,e.autocomplete,e.ariaLabel,e.placeholder,e.labels?.[0]?.textContent,''].join().replace(/[A-Z]+/g,c=>' '+c)))was[e.id]=v(e)}));let n=0;for(const x of['keydown','pointerdown'])addEventListener(x,e=>e.isTrusted&&(n=0),true);addEventListener('input',e=>{t[e.target.id]=1;h?.snapshot(()=>({_:Object.keys(t).filter(i=>i in was&&$(i)).map(i=>[i,was[i],v($(i))]),n:n+1}))},true);h?.ready(async d=>{await L;if((n=d.n|0)<9)d._?.forEach(([i,a,b])=>{const e=$(i),c=e&&v(e);if(e&&was[i]===a&&c!==b)if(b===!!b)e.click();else if(e.value=b,e.value!==b)e.value=c;else for(const x of['input','change'])e.dispatchEvent(new Event(x,{bubbles:true}))})})</script>
+</body></html>

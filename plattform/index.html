@@ -1,0 +1,369 @@
+<!DOCTYPE html>
+<html lang="nb"><head><meta charset="utf-8">
+<meta name="robots" content="noindex, nofollow">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="claude:viewport-fit-sides" content="cover">
+<title>Prosjektlab plattform</title>
+<meta name="claude:search" content="Konseptvisning av en komplett prosjektplattform for næringsbygg. Klikkbar appramme med sidemeny for ni moduler, en oversikt som følger prosjektfasen og valgt rolle, et kart som viser hvordan modulene henger sammen, modulsider og en erfaringsbase. Mørkt, futuristisk design. Eksempeldata er merket.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap">
+<style>
+/* Layout: fast sidemeny med moduler, øverst prosjekt, fase og rolle; hovedflaten er enten oversikt eller en modulside. Samme mørke glassuttrykk som resten av Prosjektlab. */
+:root{--bg:#050b17;--bg2:#0a1424;--panel:rgba(255,255,255,.05);--panel2:rgba(255,255,255,.08);--border:rgba(255,255,255,.12);--fg:#e9eef9;--muted:#9aa7bf;--dim:#66738d;--cyan:#5eead4;--violet:#a78bfa;--good:#34d399;--mod:#fbbf24;--crit:#fb7185;color-scheme:dark}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+html,body{background:var(--bg)}
+body{margin:0;color:var(--fg);font-family:"Inter",system-ui,sans-serif;line-height:1.5;overflow-x:hidden}
+h1,h2,h3{font-family:"Space Grotesk","Inter",sans-serif;margin:0;text-wrap:balance}
+button,select{font:inherit;color:inherit}
+a{color:inherit;text-decoration:none}
+:focus-visible{outline:2px solid var(--cyan);outline-offset:2px}
+body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);z-index:60;background:var(--bg)}
+canvas#stars{position:fixed;inset:0;width:100%;height:100%;z-index:0;pointer-events:none;opacity:.45}
+.glow{position:fixed;border-radius:50%;filter:blur(120px);pointer-events:none;z-index:0}
+#gA{width:520px;height:520px;background:var(--cyan);top:-160px;left:120px;opacity:.13}
+#gB{width:560px;height:560px;background:var(--violet);bottom:-200px;right:-160px;opacity:.12}
+.app{position:relative;z-index:2;display:grid;grid-template-columns:272px minmax(0,1fr);min-height:100vh}
+.col{min-width:0;display:flex;flex-direction:column}
+/* sidebar */
+.side{position:sticky;top:env(safe-area-inset-top,0px);height:calc(100vh - env(safe-area-inset-top,0px));overflow-y:auto;border-right:1px solid var(--border);background:rgba(5,11,23,.82);backdrop-filter:blur(10px);padding:18px 12px 24px max(12px,env(safe-area-inset-left,0px));display:flex;flex-direction:column;gap:4px}
+.logo{font-family:"Space Grotesk";font-weight:700;display:flex;align-items:center;gap:9px;padding:4px 10px 14px}
+.logo i{width:10px;height:10px;border-radius:50%;background:var(--cyan);box-shadow:0 0 12px var(--cyan)}
+.grp{font-family:"JetBrains Mono";font-size:.62rem;letter-spacing:.1em;color:var(--dim);text-transform:uppercase;padding:14px 10px 6px}
+.nav{display:flex;align-items:center;gap:10px;padding:9px 10px;border-radius:12px;font-size:.88rem;color:var(--muted);border:1px solid transparent;transition:.2s}
+.nav:hover{background:var(--panel);color:var(--fg)}
+.nav[aria-current="page"]{background:linear-gradient(90deg,rgba(94,234,212,.14),rgba(167,139,250,.1));border-color:rgba(94,234,212,.35);color:var(--fg)}
+.nav .n{width:24px;height:24px;border-radius:50%;display:grid;place-items:center;font-family:"JetBrains Mono";font-size:.68rem;border:1px solid var(--border);flex:none}
+.nav.plan .n{border-style:dashed}
+.nav .t{flex:1;min-width:0}
+.nav .dot{width:7px;height:7px;border-radius:50%;background:transparent;flex:none}
+.nav.ph .dot{background:var(--cyan);box-shadow:0 0 8px var(--cyan)}
+.nav.dim{opacity:.45}
+.side .legend{margin-top:auto;padding:16px 10px 0;font-size:.7rem;color:var(--dim);line-height:1.6}
+/* top bar */
+.bar{position:sticky;top:env(safe-area-inset-top,0px);z-index:30;background:rgba(5,11,23,.82);backdrop-filter:blur(10px);border-bottom:1px solid var(--border)}
+.bar .in{display:flex;align-items:center;gap:12px;min-height:58px;padding:8px max(18px,env(safe-area-inset-right,0px)) 8px max(18px,env(safe-area-inset-left,0px));flex-wrap:wrap}
+.menu{display:none;border:1px solid var(--border);background:var(--panel);border-radius:10px;padding:8px 12px;cursor:pointer}
+.pj{min-width:0}
+.pj b{display:block;font-family:"Space Grotesk";font-size:.98rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pj small{color:var(--dim);font-size:.72rem}
+.chip{display:inline-block;font-family:"JetBrains Mono";font-size:.62rem;letter-spacing:.07em;text-transform:uppercase;border-radius:999px;padding:3px 10px;border:1px solid var(--border);color:var(--muted);white-space:nowrap}
+.chip.proto{color:var(--good);border-color:rgba(52,211,153,.4);background:rgba(52,211,153,.08)}
+.chip.plan{color:var(--mod);border-color:rgba(251,191,36,.35);background:rgba(251,191,36,.07)}
+.chip.fase{color:var(--cyan);border-color:rgba(94,234,212,.4);background:rgba(94,234,212,.08)}
+.sp{flex:1}
+.ctl{display:flex;align-items:center;gap:8px;font-size:.76rem;color:var(--muted)}
+select{background:var(--bg2);border:1px solid var(--border);border-radius:10px;padding:7px 10px}
+.ask{border:1px solid rgba(167,139,250,.5);background:rgba(167,139,250,.12);border-radius:999px;padding:8px 16px;font-weight:600;font-size:.84rem;cursor:pointer}
+/* main */
+main{flex:1;padding:26px max(18px,env(safe-area-inset-right,0px)) 40px max(18px,env(safe-area-inset-left,0px));max-width:1120px;width:100%;margin:0 auto;outline:none}
+.eyebrow{color:var(--cyan);font-size:.7rem;letter-spacing:.16em;text-transform:uppercase;font-family:"JetBrains Mono"}
+h1{font-size:clamp(1.7rem,4vw,2.5rem);line-height:1.08;margin-top:8px}
+.lead{color:var(--muted);max-width:62ch;margin:10px 0 0}
+.card{background:var(--panel);border:1px solid var(--border);border-radius:18px;padding:20px;min-width:0}
+.lbl{font-family:"JetBrains Mono";font-size:.64rem;letter-spacing:.08em;color:var(--dim);text-transform:uppercase;margin:0 0 10px}
+.sec{margin-top:26px}
+.sec>h2{font-size:1.15rem;margin-bottom:12px}
+.two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:14px}
+.three{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:14px}
+@media (max-width:760px){.two{grid-template-columns:1fr}}
+ul.tick{list-style:none;margin:0;padding:0;display:grid;gap:9px}
+ul.tick li{position:relative;padding-left:20px;font-size:.9rem}
+ul.tick li::before{content:"";position:absolute;left:0;top:.52em;width:8px;height:8px;border-radius:50%;background:var(--cyan);box-shadow:0 0 8px var(--cyan)}
+.note{font-size:.74rem;color:var(--dim);margin-top:10px}
+/* phase band */
+.phases{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:6px;margin-top:16px}
+.phases button{border:1px solid var(--border);background:var(--panel);border-radius:12px;padding:10px 6px;font-size:.78rem;cursor:pointer;color:var(--muted);text-align:center}
+.phases button[aria-pressed="true"]{background:linear-gradient(135deg,rgba(94,234,212,.2),rgba(167,139,250,.2));border-color:var(--cyan);color:var(--fg);box-shadow:0 0 18px rgba(94,234,212,.2)}
+@media (max-width:640px){.phases{grid-template-columns:repeat(3,minmax(0,1fr))}}
+.todo{display:grid;gap:8px}
+.todo a{display:grid;grid-template-columns:auto minmax(0,1fr);gap:10px;align-items:start;border:1px solid var(--border);border-radius:12px;padding:10px 12px;background:var(--panel);font-size:.88rem}
+.todo a:hover{border-color:var(--cyan)}
+.tag{font-family:"JetBrains Mono";font-size:.62rem;letter-spacing:.05em;text-transform:uppercase;color:var(--cyan);padding-top:3px}
+/* signals */
+.sig{display:block;transition:.2s}
+.sig:hover{border-color:var(--cyan);transform:translateY(-2px)}
+.sig.dim{opacity:.45}
+.sig h3{font-size:.95rem;display:flex;justify-content:space-between;gap:8px}
+.sig p{margin:10px 0 0;font-size:.82rem;color:var(--muted)}
+.ringrow{display:flex;gap:14px;align-items:center;margin-top:12px}
+.track{height:8px;border-radius:99px;background:rgba(255,255,255,.1);position:relative;margin-top:14px}
+.track .f{position:absolute;top:0;bottom:0;border-radius:99px;background:linear-gradient(90deg,var(--cyan),var(--violet))}
+.track .m{position:absolute;top:-4px;width:2px;height:16px;background:#fff}
+.segs{display:grid;grid-template-columns:repeat(10,1fr);gap:4px;margin-top:14px}
+.segs i{height:10px;border-radius:3px;background:rgba(255,255,255,.12)}
+.segs i.d{background:var(--cyan)}.segs i.c{background:var(--violet)}.segs i.w{background:var(--mod)}
+.pills{display:flex;flex-wrap:wrap;gap:6px;margin-top:14px}
+/* graph */
+.gwrap{overflow-x:auto;padding-bottom:4px}
+svg.graph{display:block;min-width:760px;width:100%;height:auto}
+.ed{fill:none;stroke:rgba(255,255,255,.2);stroke-width:1.3;transition:.2s}
+.ed.in{stroke:var(--cyan);stroke-width:2.4}
+.ed.out{stroke:var(--violet);stroke-width:2.4}
+.ed.dim{opacity:.08}
+.ed.fb{stroke-dasharray:4 4}
+.nd{fill:var(--bg2);stroke:rgba(255,255,255,.35);stroke-width:1.5;transition:.2s}
+.nd.plan{stroke-dasharray:4 3}
+.nd.ph{stroke:var(--cyan)}
+.nd.act{stroke:var(--cyan);stroke-width:2.5;filter:drop-shadow(0 0 9px rgba(94,234,212,.8))}
+.nd.conn{stroke:var(--violet)}
+.gn{cursor:pointer;transition:.2s}
+.gn.dim{opacity:.3}
+.gn text{fill:var(--fg);text-anchor:middle}
+.gn .nn{font-family:"JetBrains Mono";font-size:12px}
+.gn .nl{font-size:11px;fill:var(--muted)}
+.ebar{fill:rgba(167,139,250,.1);stroke:rgba(167,139,250,.5);stroke-width:1.2;transition:.2s}
+.ebt{font-size:12px;fill:var(--fg);text-anchor:middle}
+.gcap{font-size:.84rem;color:var(--muted);min-height:2.6em;margin-top:6px}
+.glegend{display:flex;gap:16px;flex-wrap:wrap;font-size:.72rem;color:var(--dim);margin-top:8px}
+.glegend i{display:inline-block;width:18px;height:0;border-top:2px solid;vertical-align:middle;margin-right:6px}
+/* module page */
+.mhead{display:flex;gap:16px;align-items:flex-start}
+.bignum{width:54px;height:54px;border-radius:50%;display:grid;place-items:center;font-family:"Space Grotesk";font-size:1.4rem;font-weight:700;background:linear-gradient(135deg,var(--cyan),var(--violet));color:#05121a;flex:none}
+.links{display:flex;flex-wrap:wrap;gap:8px}
+.btn{display:inline-flex;align-items:center;gap:8px;border-radius:999px;padding:10px 18px;font-weight:600;font-size:.86rem;border:1px solid var(--border);background:var(--panel)}
+.btn.primary{background:linear-gradient(90deg,var(--cyan),var(--violet));color:#05121a;border-color:transparent}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chips a{border:1px solid var(--border);border-radius:999px;padding:6px 12px;font-size:.8rem;background:var(--panel)}
+.chips a:hover{border-color:var(--cyan)}
+.pn{display:flex;justify-content:space-between;gap:10px;margin-top:26px;flex-wrap:wrap}
+/* dialog */
+.dlg{position:fixed;inset:0;z-index:80;background:rgba(2,5,12,.7);display:grid;place-items:center;padding:max(16px,env(safe-area-inset-top,0px)) 16px 16px}
+.dlg .box{width:min(620px,100%);max-height:86vh;overflow:auto;background:var(--bg2);border:1px solid rgba(167,139,250,.5);border-radius:20px;padding:22px}
+.dlg .q{display:block;width:100%;text-align:left;border:1px solid var(--border);background:var(--panel);border-radius:12px;padding:10px 14px;margin-top:8px;cursor:pointer;font-size:.9rem}
+.dlg .q[aria-pressed="true"]{border-color:var(--cyan);background:rgba(94,234,212,.1)}
+.dlg .ans{margin-top:14px;border:1px solid rgba(94,234,212,.4);background:rgba(94,234,212,.07);border-radius:14px;padding:14px;font-size:.9rem;min-height:70px}
+.scrim{display:none}
+footer{padding:0 max(18px,env(safe-area-inset-right,0px)) calc(env(safe-area-inset-bottom,0px) + 28px) max(18px,env(safe-area-inset-left,0px));color:var(--dim);font-size:.72rem;max-width:1120px;margin:0 auto;width:100%}
+@media (max-width:900px){
+  .app{grid-template-columns:minmax(0,1fr)}
+  .side{position:fixed;left:0;top:0;bottom:0;height:auto;width:min(300px,86vw);z-index:70;transform:translateX(-105%);transition:transform .25s;padding-top:calc(env(safe-area-inset-top,0px) + 18px);background:rgba(5,11,23,.97)}
+  body.open .side{transform:none}
+  body.open .scrim{display:block;position:fixed;inset:0;z-index:65;background:rgba(2,5,12,.6)}
+  .menu{display:block}
+}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style></head>
+<body>
+<canvas id="stars"></canvas><div class="glow" id="gA"></div><div class="glow" id="gB"></div>
+<div class="app">
+  <aside class="side" id="side" aria-label="Moduler"></aside>
+  <div class="scrim" id="scrim"></div>
+  <div class="col">
+    <header class="bar"><div class="in">
+      <button class="menu" id="menu" type="button" aria-label="Åpne menyen">Meny</button>
+      <div class="pj"><b>Eksempelprosjekt · Produksjonsbygg 5 000 m²</b><small>Eksempeldata</small></div>
+      <span class="chip fase" id="faseChip"></span>
+      <span class="sp"></span>
+      <label class="ctl" for="role">Se som <select id="role"></select></label>
+      <button class="ask" id="ask" type="button">Spør prosjektet</button>
+    </div></header>
+    <main id="main" tabindex="-1"></main>
+    <footer>Konseptvisning av plattformen. Moduler merket «Prototype» har en fungerende prototype. Moduler merket «Planlagt» er ikke bygget ennå. Tall og eksempler på denne siden er eksempeldata og ikke fra et ekte prosjekt.</footer>
+  </div>
+</div>
+<div class="dlg" id="dlg" hidden role="dialog" aria-modal="true" aria-labelledby="dlgT"><div class="box">
+  <div style="display:flex;justify-content:space-between;gap:10px;align-items:center"><h2 id="dlgT" style="font-size:1.2rem">Spør prosjektet</h2><button class="btn" id="dlgX" type="button">Lukk</button></div>
+  <p class="note" style="margin-top:6px">Konseptvisning. Svarene er eksempler på hva en assistent som kjenner hele prosjektet skal kunne svare. De lages ikke av en AI på denne siden.</p>
+  <div id="qs"></div><div class="ans" id="ans" aria-live="polite">Velg et spørsmål.</div>
+</div></div>
+
+<script>
+(function(){
+  var reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
+  function el(t,c,x){var e=document.createElement(t);if(c)e.className=c;if(x!=null)e.textContent=x;return e;}
+  var NS='http://www.w3.org/2000/svg';
+  function sv(t,a){var e=document.createElementNS(NS,t);for(var k in a)e.setAttribute(k,a[k]);return e;}
+
+  /* bakgrunn */
+  var cv=document.getElementById('stars'),cx=cv.getContext('2d'),sts=[];
+  function sz(){cv.width=innerWidth;cv.height=innerHeight;sts=Array.from({length:Math.round(innerWidth*innerHeight/10000)},function(){return{x:Math.random()*cv.width,y:Math.random()*cv.height,r:Math.random()*1.2+.2,a:Math.random()*.6+.2,s:Math.random()*.012+.003};});}
+  function dr(){cx.clearRect(0,0,cv.width,cv.height);sts.forEach(function(s){cx.globalAlpha=s.a;cx.fillStyle='#cfe8ff';cx.beginPath();cx.arc(s.x,s.y,s.r,0,7);cx.fill();if(!reduce){s.a+=s.s;if(s.a>.85||s.a<.1)s.s*=-1;}});requestAnimationFrame(dr);}
+  addEventListener('resize',sz);sz();dr();
+
+  /* data */
+  var U1='',UK='',UP='',UA='';
+  var MODS=[
+   {id:'tomt',n:1,name:'Tomt og regelverk',lab:'Tomt',s:'proto',note:'Delvis: du legger inn funn fra kartene selv i dag.',purpose:'Samler alt om tomten og kravene til den, tidlig i prosjektet.',does:['Henter regulering, byggegrenser og rekkefølgekrav','Vurderer grunnforhold, flom og skred','Sjekker bygget mot kommunale og andre myndighetskrav','Viser tomt og bygg i samme kart'],ai:'Leser planbestemmelser og peker på det som får konsekvenser for bygget.',moter:'',links:[]},
+   {id:'modenhet',n:2,name:'Modenhet og konsekvens',lab:'Modenhet',s:'proto',purpose:'Vurderer prosjektet i den fasen det er i, og viser konsekvensen av det som er uavklart.',does:['98 sjekkpunkter fordelt på fagområder','Vektet etter rolle og fase','Rangert liste over det som haster mest','Oppdateres underveis, så vurderingen følger prosjektet'],ai:'Foreslår hva som bør avklares først, ut fra erfaring fra lignende prosjekter.',moter:'Oppstartsmøtet får en ferdig liste over hva som er uavklart.',links:[]},
+   {id:'kalkyle',n:3,name:'Kalkyle og pris',lab:'Kalkyle',s:'proto',purpose:'Gir et prisspenn tidlig, bygget på erfaringsprosjekter, med endringsreserve og aktuelle endringer.',does:['Areal, bruk, kontorandel og tekniske forhold gir et spenn','Viser sikkerhet i estimatet og hva det bygger på','Endringsreserve etter hvor modent prosjektet er','Endringer som ofte kommer, og når de må avgjøres'],ai:'Finner sammenlignbare erfaringsprosjekter og veier dem mot hverandre.',moter:'',links:[{t:'Åpne kundeversjonen',u:'../prosjektlab/'}]},
+   {id:'anbud',n:4,name:'Anbud og kontrakt',lab:'Anbud',s:'proto',note:'Prototypen bruker eksempeldata.',purpose:'Henter inn tilbud og sammenligner pris, kvalitet og leveranse mot kravspesifikasjonen.',does:['Innhenting av tilbud fra leverandører','Sammenligning av pris, leveringstid og kravsamsvar','Avvik mot kravspek flagges','Kontraktsutkast ut fra valgt tilbud'],ai:'Leser tilbudene mot kravspekken og markerer det som avviker.',moter:'Tilbudsgjennomgang kan skje uten felles møte, med avvikene markert.',links:[]},
+   {id:'prosjektering',n:5,name:'Prosjektering og BIM',lab:'Prosjektering',s:'plan',purpose:'Samler alle fagenes modeller, plasserer dem på riktig tomt og finner kollisjoner før byggestart.',does:['IFC fra alle fag og leverandører','Bygget plassert på riktig tomt og adresse','Kollisjonskontroll i prosjekteringsfasen','Avviksliste med ansvarlig og frist, som en BIM-koordinator'],ai:'Grupperer og prioriterer kollisjoner og foreslår hvem som må løse hva.',moter:'Prosjekteringsmøtene kan bli færre: kollisjonslister og avvik med frist erstatter gjennomgang av det som allerede er kjent.',links:[]},
+   {id:'fremdrift',n:6,name:'Fremdrift og 4D',lab:'Fremdrift',s:'plan',purpose:'Lager fremdriftsplanen automatisk og viser konsekvensen hvis en forutsetning ikke holder.',does:['Plan fra oppstart, ferdigdato og leveranser','Konsekvens av forsinkede avklaringer og leveranser','Milepæler fra søknad til ferdigstillelse','4D: modellen viser hva som er ferdig og hva som står igjen'],ai:'Setter opp planen og regner om når noe flytter seg.',moter:'Fremdriftsmøtene trenger ikke gå til status: planen og avvikene er synlige for alle.',links:[]},
+   {id:'utforelse',n:7,name:'Utførelse og endringer',lab:'Utførelse',s:'plan',purpose:'Følger gjennomføringen i samme modell, og sørger for at ingen endring skjer uten at kunden vet om det.',does:['Endringsmeldinger varsles kunden automatisk','Endringslogg med tilgang for kunden','Sjekklister, HMS og avvikshåndtering','Erfaringer lagres til neste prosjekt'],ai:'Vurderer kostnad og fremdriftskonsekvens av en endring ut fra erfaring.',moter:'Endringer og avvik varsles og logges, så de trenger ikke tas opp i møtene.',links:[]},
+   {id:'okonomi',n:8,name:'Økonomi og skyggeregnskap',lab:'Økonomi',s:'plan',purpose:'Gjør alle kostnader synlige ved å hente fakturaer fra leverandørenes regnskapsprogrammer.',does:['Henter fakturaer fra ulike regnskapsprogrammer','Viser forventet mot faktisk per kontrakt','Varsler avvik mot kontrakt og tilbud','Gir et løpende skyggeregnskap for prosjektet'],ai:'Kobler fakturaer til riktig kontrakt og endring, og flagger avvik.',moter:'Økonomistatus vises løpende, uten egne rapporter og møter.',links:[]},
+   {id:'fdv',n:9,name:'FDV og drift',lab:'FDV',s:'plan',purpose:'Samler dokumentasjonen mens prosjektet bygges, og gir sluttkunden tilgang ved overlevering.',does:['Automatisk purring av leverandører','Samlet FDV-bibliotek med søk','Tilgang for sluttkunde ved overlevering','Garantier og vedlikehold med frister'],ai:'Sjekker at dokumentasjonen er komplett og purrer det som mangler.',moter:'Purring og status på dokumentasjon går automatisk.',links:[]}
+  ];
+  var BY={};MODS.forEach(function(m,i){m.i=i;BY[m.id]=m;});
+  var ERF={id:'erfaring',name:'Erfaringsbase',s:'proto',note:'Manuelt i dag: syv referanseprosjekter med pris.',purpose:'Alle prosjekter, anonymisert og med samtykke, gjør estimat, risiko og fremdrift mer presise for neste prosjekt.',does:['Lagrer størrelse, bruk, oppbygging og pris','Lagrer hvilke endringer som kom, hva de kostet og hva de gjorde med fremdriften','Mater kalkyle, modenhet og fremdrift med erfaring','Kunden ser bare at tallene bygger på erfaringsprosjekter'],ai:'Finner mønstre på tvers av prosjekter og gjør dem om til regler og estimater.',moter:'',links:[]};
+  var EDGES=[['tomt','modenhet'],['tomt','kalkyle'],['tomt','prosjektering'],['modenhet','kalkyle'],['modenhet','anbud'],['modenhet','fremdrift'],['kalkyle','anbud'],['kalkyle','okonomi'],['anbud','prosjektering'],['anbud','fremdrift'],['anbud','okonomi'],['prosjektering','fremdrift'],['prosjektering','utforelse'],['fremdrift','utforelse'],['utforelse','okonomi'],['utforelse','fdv'],['okonomi','fdv']];
+  var TO_E=['utforelse','okonomi','fdv'],FROM_E=['modenhet','kalkyle','fremdrift'];
+  function ins(id){var r=[];EDGES.forEach(function(e){if(e[1]===id)r.push(e[0]);});if(FROM_E.indexOf(id)>-1)r.push('erfaring');return r;}
+  function outs(id){var r=[];EDGES.forEach(function(e){if(e[0]===id)r.push(e[1]);});if(TO_E.indexOf(id)>-1)r.push('erfaring');return r;}
+  function nm(id){return id==='erfaring'?ERF.name:BY[id].name;}
+  var PHASES=[
+   {n:'Tidlig fase',a:['tomt','modenhet','kalkyle'],items:[['tomt','Grunnforholdene er ikke avklart'],['modenhet','Fem punkter mangler beslutning'],['kalkyle','Velg om kran og lettfylling skal med']]},
+   {n:'Anbud',a:['anbud','kalkyle','okonomi'],items:[['anbud','Tre tilbud avviker fra kravspek på leveringstid'],['kalkyle','Sammenlign tilbudene mot estimatet'],['anbud','Kontraktsutkast venter på godkjenning']]},
+   {n:'Prosjektering',a:['prosjektering','fremdrift','modenhet'],items:[['prosjektering','Fire kollisjoner mellom VVS og stål'],['modenhet','Rekkefølgekrav er ikke avklart'],['fremdrift','Godkjent tegningsunderlag styrer byggestart']]},
+   {n:'Utførelse',a:['utforelse','fremdrift','okonomi'],items:[['utforelse','To endringsmeldinger venter på kunde'],['fremdrift','Stållevering er forsinket, ferdigdato flyttes'],['okonomi','Faktura fra elektro avviker fra kontrakt']]},
+   {n:'Overlevering',a:['fdv','utforelse','okonomi'],items:[['fdv','Dokumentasjon mangler fra seks leverandører'],['utforelse','Restarbeider før ferdigattest'],['okonomi','Sluttoppgjør er klart for kontroll']]},
+   {n:'Drift',a:['fdv','erfaring'],items:[['fdv','Garantifrist går ut om 60 dager'],['fdv','Vedlikeholdsplan for ventilasjon er lagt inn'],['erfaring','Prosjektet er lagt til erfaringsbasen']]}
+  ];
+  var ROLES={
+   'Prosjektleder':{m:['tomt','modenhet','kalkyle','anbud','prosjektering','fremdrift','utforelse','okonomi','fdv','erfaring'],t:'Som prosjektleder ser du alt, og hva som haster i fasen.'},
+   'Byggherre':{m:['tomt','modenhet','kalkyle','anbud','fremdrift','utforelse','okonomi','fdv','erfaring'],t:'Som byggherre ser du risiko, pris, fremdrift, endringer og økonomi, uten fagdetaljene.'},
+   'Leverandør':{m:['anbud','prosjektering','fremdrift','utforelse','okonomi','fdv'],t:'Som leverandør ser du kravene til deg, planen du leverer inn i og det du skal dokumentere.'},
+   'Sluttkunde':{m:['utforelse','fdv'],t:'Som sluttkunde følger du endringene og får FDV-biblioteket ved overlevering.'}
+  };
+  var QA=[
+   ['Hva må avklares før vi kan bestille stål?','Tre ting står mellom dere og bestillingen: grunnforholdene er ikke bekreftet, kollisjonene mellom VVS og stålrammen er ikke løst, og tegningsunderlaget er ikke godkjent. Det siste styrer byggestart i planen.'],
+   ['Hva skjer med ferdigdatoen hvis leverandøren er to uker sen?','Montasjestart flyttes to uker. Etterfølgende fag skyves, og ferdigdatoen flyttes tilsvarende hvis ingenting kan overlappes. Midlertidig brukstillatelse får varsel, og kalkylen viser mulig merkostnad som et scenario.'],
+   ['Hva har lignende prosjekter endt på?','Prosjekter med uavklart grunn og leietakere har hatt størst endringsreserve. Du får et spenn og de endringene som oftest kom, ikke ett tall.']
+  ];
+  var st={phase:2,role:'Prosjektleder'};
+  function rel(id){return ROLES[st.role].m.indexOf(id)>-1;}
+  function ph(id){return PHASES[st.phase].a.indexOf(id)>-1;}
+  function chipFor(s){return el('span','chip '+s,s==='proto'?'Prototype':'Planlagt');}
+
+  /* sidemeny */
+  var side=document.getElementById('side');
+  function nav(href,num,label,id,cur){var a=el('a','nav'+(id&&BY[id]&&BY[id].s==='plan'?' plan':'')+(id&&ph(id)?' ph':'')+(id&&!rel(id)?' dim':''));a.href=href;if(cur)a.setAttribute('aria-current','page');a.appendChild(el('span','n',num));a.appendChild(el('span','t',label));a.appendChild(el('span','dot'));return a;}
+  function renderSide(cur){
+    side.textContent='';
+    var lg=el('div','logo');lg.appendChild(el('i'));lg.appendChild(document.createTextNode('Prosjektlab'));side.appendChild(lg);
+    side.appendChild(nav('#oversikt','◎','Oversikt',null,cur==='oversikt'));
+    side.appendChild(el('div','grp','Moduler'));
+    MODS.forEach(function(m){side.appendChild(nav('#'+m.id,String(m.n),m.name,m.id,cur===m.id));});
+    side.appendChild(el('div','grp','På tvers'));
+    var a=nav('#erfaring','∞','Erfaringsbase','erfaring',cur==='erfaring');if(ph('erfaring'))a.classList.add('ph');if(!rel('erfaring'))a.classList.add('dim');side.appendChild(a);
+    var l=el('div','legend');l.appendChild(document.createTextNode('Lysende prikk: aktiv i valgt fase. Stiplet ring: planlagt.'));side.appendChild(l);
+  }
+
+  /* graf */
+  function graph(host,active,withCap){
+    var ids=MODS.map(function(m){return m.id;});
+    function X(i){return 70+i*95;}
+    var wrap=el('div','gwrap');
+    var s=sv('svg',{viewBox:'0 0 900 290','class':'graph',role:'img','aria-label':'Kart over hvordan modulene henger sammen'});
+    var edgeEls=[];
+    EDGES.forEach(function(e){
+      var i=ids.indexOf(e[0]),j=ids.indexOf(e[1]),span=j-i,h=18+15*span;
+      var p=sv('path',{'class':'ed',d:'M'+X(i)+' 130 Q'+((X(i)+X(j))/2)+' '+(130-2*h)+' '+X(j)+' 130'});
+      s.appendChild(p);edgeEls.push({el:p,a:e[0],b:e[1]});
+    });
+    var fb=[];
+    TO_E.forEach(function(id){var x=X(ids.indexOf(id))+7;var p=sv('line',{'class':'ed',x1:x,y1:204,x2:x,y2:238});s.appendChild(p);fb.push({el:p,a:id,b:'erfaring'});});
+    FROM_E.forEach(function(id){var x=X(ids.indexOf(id))-7;var p=sv('line',{'class':'ed fb',x1:x,y1:238,x2:x,y2:204});s.appendChild(p);fb.push({el:p,a:'erfaring',b:id});});
+    var eb=sv('a',{href:'#erfaring'});var rc=sv('rect',{'class':'ebar',x:30,y:238,width:840,height:38,rx:12});eb.appendChild(rc);
+    var et=sv('text',{'class':'ebt',x:450,y:262});et.textContent='Erfaringsbase · alle prosjekter, anonymisert';eb.appendChild(et);s.appendChild(eb);
+    var nodes={};
+    MODS.forEach(function(m,i){
+      var g=sv('a',{href:'#'+m.id,'class':'gn','aria-label':m.n+' '+m.name});
+      var c=sv('circle',{'class':'nd'+(m.s==='plan'?' plan':''),cx:X(i),cy:150,r:21});g.appendChild(c);
+      var t=sv('text',{'class':'nn',x:X(i),y:154});t.textContent=m.n;g.appendChild(t);
+      var l=sv('text',{'class':'nl',x:X(i),y:194});l.textContent=m.lab;g.appendChild(l);
+      s.appendChild(g);nodes[m.id]={g:g,c:c,m:m};
+    });
+    wrap.appendChild(s);host.appendChild(wrap);
+    var cap=null;if(withCap){cap=el('div','gcap');host.appendChild(cap);}
+    var lg=el('div','glegend');
+    [['var(--cyan)','Henter fra'],['var(--violet)','Gir til']].forEach(function(x){var d=el('span');var i=el('i');i.style.borderColor=x[0];d.appendChild(i);d.appendChild(document.createTextNode(x[1]));lg.appendChild(d);});
+    lg.appendChild(el('span',null,'Heltrukket ring: prototype · Stiplet ring: planlagt'));host.appendChild(lg);
+    function hl(id){
+      var any=!!id;
+      edgeEls.concat(fb).forEach(function(e){var k='ed'+(e.el.classList.contains('fb')?' fb':'');if(any){if(e.a===id)k+=' out';else if(e.b===id)k+=' in';else k+=' dim';}e.el.setAttribute('class',k);});
+      var conn=id?ins(id).concat(outs(id)):[];
+      Object.keys(nodes).forEach(function(k){var n=nodes[k];var cl='nd'+(n.m.s==='plan'?' plan':'');if(any){if(k===id)cl+=' act';else if(conn.indexOf(k)>-1)cl+=' conn';}else if(ph(k))cl+=' ph';n.c.setAttribute('class',cl);n.g.setAttribute('class','gn'+(any&&k!==id&&conn.indexOf(k)<0?' dim':''));});
+      rc.setAttribute('class','ebar');
+      if(cap){if(id){cap.textContent=nm(id)+' · henter fra: '+(ins(id).map(nm).join(', ')||'ingenting, dette er der det starter')+' · gir til: '+(outs(id).map(nm).join(', ')||'ingenting')+'.';}else cap.textContent='Hold over eller trykk på en modul for å se hva den henter fra og gir til. Lysende ring: aktiv i valgt fase.';}
+    }
+    Object.keys(nodes).forEach(function(k){var g=nodes[k].g;g.addEventListener('mouseenter',function(){hl(k);});g.addEventListener('focus',function(){hl(k);});g.addEventListener('mouseleave',function(){hl(active);});g.addEventListener('blur',function(){hl(active);});});
+    hl(active);
+  }
+
+  /* sider */
+  var main=document.getElementById('main');
+  function head(eb,title,lead){var d=el('div');d.appendChild(el('div','eyebrow',eb));d.appendChild(el('h1',null,title));if(lead)d.appendChild(el('p','lead',lead));return d;}
+  function sig(m,title,mod,build){var a=el('a','card sig'+(rel(mod)?'':' dim'));a.href='#'+mod;var h=el('h3');h.appendChild(document.createTextNode(title));h.appendChild(chipFor(BY[mod].s));a.appendChild(h);build(a);return a;}
+  function overview(){
+    main.textContent='';
+    var p=PHASES[st.phase];
+    main.appendChild(head('Prosjektoversikt','Prosjektet ditt, levende','Én plass for tomt, pris, tilbud, modell, plan, endringer, økonomi og FDV. Velg fase og rolle for å se hvordan verktøyet tilpasser seg.'));
+    var pn=el('div','phases');pn.setAttribute('role','group');pn.setAttribute('aria-label','Prosjektfase');
+    PHASES.forEach(function(f,i){var b=el('button',null,f.n);b.type='button';b.setAttribute('aria-pressed',i===st.phase?'true':'false');b.addEventListener('click',function(){st.phase=i;refresh();});pn.appendChild(b);});
+    main.appendChild(pn);
+    main.appendChild(el('p','note',ROLES[st.role].t+' Fasen styrer hva som haster og hvilke moduler som lyser.'));
+    var sc=el('div','two sec');
+    var c1=el('div','card');c1.appendChild(el('div','lbl','Trenger deg nå · '+p.n));var td=el('div','todo');
+    p.items.forEach(function(it){var a=el('a');a.href='#'+it[0];a.appendChild(el('span','tag',it[0]==='erfaring'?'Erfaring':BY[it[0]].lab));a.appendChild(el('span',null,it[1]));td.appendChild(a);});
+    c1.appendChild(td);c1.appendChild(el('p','note','Eksempeldata.'));sc.appendChild(c1);
+    var c2=el('div','card');c2.appendChild(el('div','lbl','Aktive moduler i fasen'));var ch=el('div','chips');
+    p.a.forEach(function(id){var a=el('a',null,(id==='erfaring'?'∞ ':BY[id].n+' ')+nm(id));a.href='#'+id;ch.appendChild(a);});
+    c2.appendChild(ch);c2.appendChild(el('p','lead','Modulene snakker sammen, så det som avklares i én av dem oppdaterer de andre. Kartet under viser hvordan.'));sc.appendChild(c2);main.appendChild(sc);
+    var sg=el('div','sec');sg.appendChild(el('h2',null,'Status akkurat nå'));var gr=el('div','three');
+    gr.appendChild(sig(BY.modenhet,'Modenhet','modenhet',function(a){var r=el('div','ringrow');var s=sv('svg',{width:64,height:64,viewBox:'0 0 64 64','aria-hidden':'true'});s.appendChild(sv('circle',{cx:32,cy:32,r:26,fill:'none',stroke:'rgba(255,255,255,.12)','stroke-width':6}));s.appendChild(sv('circle',{cx:32,cy:32,r:26,fill:'none',stroke:'#5eead4','stroke-width':6,'stroke-linecap':'round','stroke-dasharray':(.68*163.4).toFixed(1)+' 163.4',transform:'rotate(-90 32 32)'}));var t=sv('text',{x:32,y:37,'text-anchor':'middle',fill:'#e9eef9','font-size':'14','font-family':'JetBrains Mono, monospace'});t.textContent='68 %';s.appendChild(t);r.appendChild(s);r.appendChild(el('div',null,'Tre punkter haster før neste beslutning.'));a.appendChild(r);}));
+    gr.appendChild(sig(BY.kalkyle,'Prisspenn','kalkyle',function(a){var t=el('div','track');var f=el('div','f');f.style.left='30%';f.style.width='50%';var m=el('div','m');m.style.left='55%';t.appendChild(f);t.appendChild(m);a.appendChild(t);a.appendChild(el('p',null,'22–40 mill. kr, midtpunkt 31. Endringsreserve følger modenheten.'));}));
+    gr.appendChild(sig(BY.fremdrift,'Fremdrift','fremdrift',function(a){var s=el('div','segs');['d','d','d','d','c','','w','','',''].forEach(function(k){s.appendChild(el('i',k));});a.appendChild(s);a.appendChild(el('p',null,'Ferdig uke 41. Ett punkt kan gi to ukers forsinkelse.'));}));
+    gr.appendChild(sig(BY.utforelse,'Endringer','utforelse',function(a){var p=el('div','pills');['3 åpne','1 venter på kunde','2 godkjent'].forEach(function(x){p.appendChild(el('span','chip',x));});a.appendChild(p);a.appendChild(el('p',null,'Kunden varsles automatisk og ser samme logg.'));}));
+    gr.appendChild(sig(BY.okonomi,'Økonomi','okonomi',function(a){var t=el('div','track');var f=el('div','f');f.style.left='0';f.style.width='38%';var m=el('div','m');m.style.left='41%';t.appendChild(f);t.appendChild(m);a.appendChild(t);a.appendChild(el('p',null,'Faktisk fakturert 38 %, forventet 41 %. Streken viser forventet.'));}));
+    gr.appendChild(sig(BY.fdv,'FDV','fdv',function(a){var t=el('div','track');var f=el('div','f');f.style.left='0';f.style.width='39%';t.appendChild(f);a.appendChild(t);a.appendChild(el('p',null,'24 av 61 dokumenter mottatt. Resten purres automatisk.'));}));
+    sg.appendChild(gr);sg.appendChild(el('p','note','Eksempeldata. Kortene viser hva hver modul skal samle, ikke tall fra et ekte prosjekt.'));main.appendChild(sg);
+    var gs=el('div','sec');gs.appendChild(el('h2',null,'Slik henger modulene sammen'));var gc=el('div','card');graph(gc,null,true);gs.appendChild(gc);main.appendChild(gs);
+  }
+  function modPage(id){
+    var m=id==='erfaring'?ERF:BY[id];
+    main.textContent='';
+    var hd=el('div','mhead');
+    if(id!=='erfaring')hd.appendChild(el('div','bignum',String(m.n)));else hd.appendChild(el('div','bignum','∞'));
+    var h=el('div');h.appendChild(el('div','eyebrow',id==='erfaring'?'På tvers av alle moduler':'Modul '+m.n));h.appendChild(el('h1',null,m.name));
+    var cr=el('div');cr.style.marginTop='10px';cr.appendChild(chipFor(m.s));if(m.note){var n=el('span',null,'  '+m.note);n.style.cssText='font-size:.76rem;color:var(--dim)';cr.appendChild(n);}h.appendChild(cr);
+    h.appendChild(el('p','lead',m.purpose));hd.appendChild(h);main.appendChild(hd);
+    var tw=el('div','two sec');
+    var c1=el('div','card');c1.appendChild(el('div','lbl','Dette gjør modulen'));var u=el('ul','tick');m.does.forEach(function(x){u.appendChild(el('li',null,x));});c1.appendChild(u);tw.appendChild(c1);
+    var c2=el('div','card');c2.appendChild(el('div','lbl','Hva AI gjør her'));c2.appendChild(el('p',null,m.ai));
+    if(m.moter){var l2=el('div','lbl','Færre møter');l2.style.marginTop='18px';c2.appendChild(l2);c2.appendChild(el('p',null,m.moter));}
+    tw.appendChild(c2);main.appendChild(tw);
+    var sc=el('div','sec');sc.appendChild(el('h2',null,'Koblinger'));var kc=el('div','card');graph(kc,id,true);
+    var rw=el('div','two');rw.style.marginTop='16px';
+    [['Henter fra',ins(id)],['Gir til',outs(id)]].forEach(function(x){var d=el('div');d.appendChild(el('div','lbl',x[0]));var cs=el('div','chips');if(!x[1].length)cs.appendChild(el('span','note','Ingen. Her starter det.'));x[1].forEach(function(k){var a=el('a',null,nm(k));a.href='#'+k;cs.appendChild(a);});d.appendChild(cs);rw.appendChild(d);});
+    kc.appendChild(rw);sc.appendChild(kc);main.appendChild(sc);
+    var ps=el('div','sec');ps.appendChild(el('h2',null,'Prototype'));
+    if(m.links&&m.links.length){var ln=el('div','links');m.links.forEach(function(l,i){var a=el('a','btn'+(i===0?' primary':''),l.t+' ↗');a.href=l.u;a.target='_blank';a.rel='noopener';ln.appendChild(a);});ps.appendChild(ln);ps.appendChild(el('p','note','Åpnes i ny fane. Prototypene er ikke koblet til denne rammen ennå.'));}
+    else ps.appendChild(el('p','lead',m.s==='proto'?'Prototypen er ikke lagt ut på denne adressen ennå.':'Ingen prototype ennå. Her skal neste fase av utviklingen gå i dybden.'));
+    main.appendChild(ps);
+    var all=MODS.map(function(x){return x.id;}).concat(['erfaring']);var i=all.indexOf(id);
+    var pn=el('div','pn');
+    var pv=el('a','btn',i>0?'← '+nm(all[i-1]):'← Oversikt');pv.href='#'+(i>0?all[i-1]:'oversikt');
+    var nx=el('a','btn',i<all.length-1?nm(all[i+1])+' →':'Oversikt →');nx.href='#'+(i<all.length-1?all[i+1]:'oversikt');
+    pn.appendChild(pv);pn.appendChild(nx);main.appendChild(pn);
+  }
+
+  function cur(){var id=location.hash.slice(1);if(id==='oversikt'||id==='erfaring'||BY[id])return id;return 'oversikt';}
+  function refresh(){
+    var id=cur();
+    document.getElementById('faseChip').textContent='Fase: '+PHASES[st.phase].n;
+    renderSide(id);
+    var y=scrollY;
+    if(id==='oversikt')overview();else modPage(id);
+    scrollTo(0,y);
+  }
+  var lastId=null;
+  function route(){var id=cur();refresh();if(id!==lastId){scrollTo(0,0);lastId=id;}document.body.classList.remove('open');}
+  addEventListener('hashchange',route);
+
+  /* kontroller */
+  var rs=document.getElementById('role');Object.keys(ROLES).forEach(function(k){var o=el('option',null,k);o.value=k;rs.appendChild(o);});
+  rs.addEventListener('change',function(){st.role=rs.value;refresh();});
+  document.getElementById('menu').addEventListener('click',function(){document.body.classList.toggle('open');});
+  document.getElementById('scrim').addEventListener('click',function(){document.body.classList.remove('open');});
+  var dlg=document.getElementById('dlg'),qs=document.getElementById('qs'),ans=document.getElementById('ans');
+  QA.forEach(function(q,i){var b=el('button','q',q[0]);b.type='button';b.setAttribute('aria-pressed','false');b.addEventListener('click',function(){Array.prototype.forEach.call(qs.children,function(c,k){c.setAttribute('aria-pressed',k===i?'true':'false');});ans.textContent='Eksempelsvar: '+q[1];});qs.appendChild(b);});
+  function openD(){dlg.hidden=false;document.getElementById('dlgX').focus();}
+  function closeD(){dlg.hidden=true;document.getElementById('ask').focus();}
+  document.getElementById('ask').addEventListener('click',openD);
+  document.getElementById('dlgX').addEventListener('click',closeD);
+  dlg.addEventListener('click',function(e){if(e.target===dlg)closeD();});
+  addEventListener('keydown',function(e){if(e.key==='Escape'){if(!dlg.hidden)closeD();else document.body.classList.remove('open');}});
+  route();
+})();
+</script>
+</body></html>
